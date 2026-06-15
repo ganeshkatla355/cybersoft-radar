@@ -1,0 +1,37 @@
+# Radar CI — runs on every PR (plan §5 Phase 0 exit criteria).
+trigger:
+  branches:
+    include:
+      - develop
+      - main
+
+pr:
+  branches:
+    include:
+      - develop
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '22.x'
+    displayName: Use Node 22
+
+  - script: npm ci
+    displayName: Install dependencies
+
+  - script: npx msw init public --save
+    displayName: Generate MSW service worker
+
+  - script: npm run build
+    displayName: Type-check + production build
+
+  - script: npm test
+    displayName: Vitest unit tests
+
+  - script: |
+      npx playwright install --with-deps chromium
+      npm run test:e2e
+    displayName: Playwright E2E
